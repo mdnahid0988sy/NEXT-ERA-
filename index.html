@@ -3,30 +3,38 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEXT ERA | Lineup Manager</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXT ERA Tactical Room</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090914;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px 12px;background:linear-gradient(135deg,#17102f,#32115c)}
-h1{color:#c8a5ff;letter-spacing:3px;margin:0}
-main{max-width:850px;margin:auto;padding:16px}
-.card{background:#17172a;padding:17px;border-radius:14px;margin:14px 0;border:1px solid #393052}
-input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:0}
-input{background:#28283c;color:white}
+body{margin:0;background:#090914;color:white;font-family:Arial}
+header{text-align:center;padding:24px;background:linear-gradient(135deg,#17102f,#32115c)}
+h1{color:#c8a5ff;letter-spacing:3px}
+main{max-width:900px;margin:auto;padding:14px}
+.card{background:#17172a;padding:16px;border-radius:14px;margin:14px 0;border:1px solid #393052}
+input,select,button{width:100%;padding:12px;margin:5px 0;border:0;border-radius:8px}
+input,select{background:#28283c;color:white}
 button{background:#8b45e8;color:white;font-weight:bold}
-button.danger{background:#b52c48}
-.player{background:#24243b;padding:13px;border-radius:10px;margin:10px 0}
+.danger{background:#b52c48}
+.secondary{background:#45445b}
 .small{font-size:13px;color:#bdb4d0}
-#ownerPanel{display:none}
+.player{background:#24243b;padding:12px;border-radius:9px;margin:8px 0}
+#ownerPanel,#liveRoom,#boardCard,#voiceCard{display:none}
+canvas{width:100%;height:350px;background:#182b29;border-radius:10px;touch-action:none}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
 </style>
 </head>
 <body>
+
 <header>
 <h1>NEXT ERA</h1>
-<p>OFFICIAL LINEUP MANAGER</p>
+<p>IGL TACTICAL TRAINING ROOM</p>
 </header>
+
 <main>
+
 <div class="card">
 <h3>TEAM PLAYERS</h3>
 <div id="players">Loading...</div>
@@ -37,7 +45,7 @@ button.danger{background:#b52c48}
 <input id="email" type="email" placeholder="Owner Email">
 <input id="password" type="password" placeholder="Password">
 <button onclick="login()">LOGIN</button>
-<button onclick="logout()" class="danger">LOGOUT</button>
+<button class="danger" onclick="logout()">LOGOUT</button>
 <p id="loginStatus" class="small"></p>
 </div>
 
@@ -51,9 +59,57 @@ button.danger{background:#b52c48}
 </div>
 
 <div class="card">
+<h3>TACTICAL ROOM</h3>
+<input id="displayName" placeholder="তোমার নাম">
+<div class="row">
+<button onclick="createRoom()">CREATE ROOM</button>
+<button onclick="joinRoom()">JOIN ROOM</button>
+</div>
+<input id="roomCode" placeholder="Room Code">
+<p id="roomStatus" class="small">কোনো রুমে যুক্ত নও।</p>
+<button class="danger" onclick="leaveRoom()">LEAVE ROOM</button>
+</div>
+
+<div class="card" id="liveRoom">
+<h3>LIVE ATTENDANCE</h3>
+<div id="attendance"></div>
+</div>
+
+<div class="card" id="boardCard">
+<h3>IGL LIVE TACTICAL BOARD</h3>
+<select id="mapSelect" onchange="changeMap()">
+<option>Bermuda</option>
+<option>Purgatory</option>
+<option>Kalahari</option>
+<option>Nexterra</option>
+<option>Solara</option>
+</select>
+<p class="small">IGL এখানে Route, Landing, Fight, Hold ও Sniper Cover আঁকতে পারবে।</p>
+<div class="tools">
+<button onclick="setTool('route')">ROUTE</button>
+<button onclick="setTool('landing')">LANDING</button>
+<button onclick="setTool('fight')">FIGHT</button>
+<button onclick="setTool('hold')">HOLD</button>
+<button onclick="setTool('sniper')">SNIPER</button>
+<button class="secondary" onclick="undoStroke()">UNDO</button>
+</div>
+<canvas id="board" width="900" height="500"></canvas>
+<p id="toolStatus" class="small">শুধু IGL আঁকতে পারবে।</p>
+<button class="danger" onclick="clearBoard()">CLEAR BOARD</button>
+</div>
+
+<div class="card" id="voiceCard">
+<h3>TEAM VOICE</h3>
+<button onclick="startMic()">START MICROPHONE</button>
+<button class="danger" onclick="stopMic()">STOP MICROPHONE</button>
+<p id="voiceStatus" class="small">Voice প্রস্তুত নয়।</p>
+</div>
+
+<div class="card">
 <h3>JOIN / LEAVE HISTORY</h3>
 <div id="history">Loading...</div>
 </div>
+
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -61,113 +117,338 @@ button.danger{background:#b52c48}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script>
-const firebaseConfig = {
-apiKey: "AIzaSyCMoNzC0tCPAaf6lfjfQvnWrhWB4bVgHAM",
-authDomain: "next-era-87fd9.firebaseapp.com",
-databaseURL: "https://next-era-87fd9-default-rtdb.asia-southeast1.firebasedatabase.app",
-projectId: "next-era-87fd9",
-storageBucket: "next-era-87fd9.firebasestorage.app",
-messagingSenderId: "223579351338",
-appId: "1:223579351338:web:657b195826247e5c841653"
+const firebaseConfig={
+apiKey:"AIzaSyCMoNzC0tCPAaf6lfjfQvnWrhWB4bVgHAM",
+authDomain:"next-era-87fd9.firebaseapp.com",
+databaseURL:"https://next-era-87fd9-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId:"next-era-87fd9",
+storageBucket:"next-era-87fd9.firebasestorage.app",
+messagingSenderId:"223579351338",
+appId:"1:223579351338:web:657b195826247e5c841653"
 };
 
 firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.database();
-const ownerUID = "mR4UaXazEvhiGCQ5IIKxK2ZuLAB2";
-const playersRef = db.ref("nextEra/players");
-const historyRef = db.ref("nextEra/history");
+
+const auth=firebase.auth();
+const db=firebase.database();
+const ownerUID="mR4UaXazEvhiGCQ5IIKxK2ZuLAB2";
+
+const playersRef=db.ref("nextEra/players");
+const historyRef=db.ref("nextEra/history");
+
+let roomId=null;
+let roomOwner=null;
+let roomRef=null;
+let presenceRef=null;
+let tool="route";
+let strokes=[];
+let stream=null;
 
 function login(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-auth.signInWithEmailAndPassword(email,password)
-.catch(e=>document.getElementById("loginStatus").textContent=e.message);
+auth.signInWithEmailAndPassword(email.value.trim(),password.value)
+.catch(e=>loginStatus.textContent=e.message);
 }
+
 function logout(){auth.signOut();}
 
 auth.onAuthStateChanged(user=>{
-const isOwner=!!user && user.uid===ownerUID;
-document.getElementById("ownerPanel").style.display=isOwner?"block":"none";
-document.getElementById("loginStatus").textContent=
-isOwner?"Owner logged in":user?"এই অ্যাকাউন্ট Owner নয়":"Not logged in";
+const owner=user&&user.uid===ownerUID;
+ownerPanel.style.display=owner?"block":"none";
+loginStatus.textContent=owner?"Owner logged in":user?"Not Owner":"Not logged in";
 });
 
 playersRef.on("value",snap=>{
-const data=snap.val()||{};
-const box=document.getElementById("players");
-box.innerHTML="";
-Object.entries(data).forEach(([id,p])=>{
-const div=document.createElement("div");
-div.className="player";
-const name=document.createElement("b");
-name.textContent=p.name||"";
-const details=document.createElement("p");
-details.className="small";
-details.textContent="IGN: "+(p.gameName||"")+" | UID: "+(p.uid||"")+" | Status: "+(p.status||"Active");
-div.append(name,details);
-if(auth.currentUser && auth.currentUser.uid===ownerUID){
-const edit=document.createElement("button");
-edit.textContent="EDIT";
-edit.onclick=()=>editPlayer(id,p);
-const remove=document.createElement("button");
-remove.textContent="DELETE";
-remove.className="danger";
-remove.onclick=()=>deletePlayer(id,p);
-div.append(edit,remove);
+players.innerHTML="";
+Object.entries(snap.val()||{}).forEach(([id,p])=>{
+const d=document.createElement("div");
+d.className="player";
+d.textContent=p.name+" | "+p.gameName+" | "+p.status;
+if(auth.currentUser?.uid===ownerUID){
+const b=document.createElement("button");
+b.textContent="DELETE";
+b.onclick=()=>{
+if(confirm("Delete player?"))playersRef.child(id).remove();
+};
+d.appendChild(b);
 }
-box.appendChild(div);
+players.appendChild(d);
 });
-if(!box.children.length)box.textContent="No players added yet.";
+if(!players.children.length)players.textContent="No players yet.";
 });
 
 historyRef.limitToLast(50).on("value",snap=>{
-const box=document.getElementById("history");
-box.innerHTML="";
-const data=snap.val()||{};
-Object.values(data).reverse().forEach(h=>{
-const div=document.createElement("div");
-div.className="player";
-div.textContent=(h.name||"Player")+" — "+(h.action||"Update")+" — "+(h.date||"");
-box.appendChild(div);
+history.innerHTML="";
+Object.values(snap.val()||{}).reverse().forEach(h=>{
+const d=document.createElement("div");
+d.className="player";
+d.textContent=h.name+" — "+h.action+" — "+h.date;
+history.appendChild(d);
 });
-if(!box.children.length)box.textContent="No history yet.";
 });
 
 function addPlayer(){
-if(!auth.currentUser||auth.currentUser.uid!==ownerUID)return alert("Owner only");
-const name=document.getElementById("playerName").value.trim();
-const gameName=document.getElementById("gameName").value.trim();
-const uid=document.getElementById("playerUid").value.trim();
-const joinDate=document.getElementById("joinDate").value;
-if(!name||!gameName)return alert("Player name and game name required");
+if(auth.currentUser?.uid!==ownerUID)return alert("Owner only");
+const name=playerName.value.trim();
+const gameNameValue=gameName.value.trim();
+if(!name||!gameNameValue)return alert("Name required");
+
 const id=playersRef.push().key;
-const player={name,gameName,uid,joinDate,status:"Active"};
-playersRef.child(id).set(player).then(()=>{
-historyRef.push({name,action:"Joined",date:joinDate||new Date().toLocaleDateString()});
-["playerName","gameName","playerUid","joinDate"].forEach(x=>document.getElementById(x).value="");
+playersRef.child(id).set({
+name,
+gameName:gameNameValue,
+uid:playerUid.value,
+joinDate:joinDate.value,
+status:"Active"
+});
+
+historyRef.push({
+name,
+action:"Joined",
+date:new Date().toLocaleDateString()
+});
+
+playerName.value="";
+gameName.value="";
+playerUid.value="";
+joinDate.value="";
+}
+
+async function ensureAuth(){
+if(!auth.currentUser)await auth.signInAnonymously();
+return auth.currentUser;
+}
+
+function randomCode(){
+return Math.random().toString(36).substring(2,9).toUpperCase();
+}
+
+async function createRoom(){
+try{
+const user=await ensureAuth();
+const code=randomCode();
+const name=displayName.value.trim()||"IGL";
+const ref=db.ref("rooms/"+code);
+
+await ref.set({
+owner:user.uid,
+createdAt:Date.now(),
+map:"Bermuda",
+members:{
+[user.uid]:{
+name,
+joinedAt:Date.now(),
+online:true
+}
+}
+});
+
+await enterRoom(code);
+}catch(e){roomStatus.textContent=e.message;}
+}
+
+async function joinRoom(){
+try{
+const user=await ensureAuth();
+const code=roomCode.value.trim().toUpperCase();
+if(!code)return alert("Room Code দাও");
+
+const ref=db.ref("rooms/"+code);
+const snap=await ref.once("value");
+
+if(!snap.exists())return alert("Room পাওয়া যায়নি");
+
+const members=snap.child("members").val()||{};
+
+if(!members[user.uid]&&Object.keys(members).length>=5)
+return alert("Room Full");
+
+await ref.child("members/"+user.uid).set({
+name:displayName.value.trim()||"Player",
+joinedAt:Date.now(),
+online:true
+});
+
+await enterRoom(code);
+}catch(e){roomStatus.textContent=e.message;}
+}
+
+async function enterRoom(code){
+roomId=code;
+roomRef=db.ref("rooms/"+code);
+roomOwner=(await roomRef.child("owner").once("value")).val();
+
+roomCode.value=code;
+roomStatus.textContent="ROOM CODE: "+code;
+
+liveRoom.style.display="block";
+boardCard.style.display="block";
+voiceCard.style.display="block";
+
+presenceRef=roomRef.child("members/"+auth.currentUser.uid);
+
+await presenceRef.update({
+online:true,
+lastSeen:Date.now()
+});
+
+presenceRef.onDisconnect().update({
+online:false,
+lastSeen:Date.now()
+});
+
+roomRef.child("members").on("value",snap=>{
+attendance.innerHTML="";
+Object.entries(snap.val()||{}).forEach(([uid,p])=>{
+const d=document.createElement("div");
+d.className="player";
+d.textContent=p.name+" | "+(p.online?"ONLINE":"OFFLINE")+" | Joined: "+new Date(p.joinedAt).toLocaleTimeString();
+attendance.appendChild(d);
+});
+});
+
+roomRef.child("map").on("value",snap=>{
+if(snap.val())mapSelect.value=snap.val();
+});
+
+roomRef.child("strokes").on("value",snap=>{
+strokes=Object.values(snap.val()||{});
+drawAll();
 });
 }
 
-function editPlayer(id,p){
-const name=prompt("Player name",p.name||"");
-if(name===null)return;
-const gameName=prompt("Game name",p.gameName||"");
-if(gameName===null)return;
-const status=prompt("Status: Active / Left",p.status||"Active");
-if(status===null)return;
-playersRef.child(id).update({name,gameName,status}).then(()=>{
-if(status!==p.status){
-historyRef.push({name,action:status==="Left"?"Left":"Joined",date:new Date().toLocaleDateString()});
+function leaveRoom(){
+if(!roomId)return;
+if(presenceRef)presenceRef.update({online:false});
+if(roomRef){
+roomRef.child("members").off();
+roomRef.child("map").off();
+roomRef.child("strokes").off();
+}
+roomId=null;
+roomRef=null;
+liveRoom.style.display="none";
+boardCard.style.display="none";
+voiceCard.style.display="none";
+roomStatus.textContent="Room থেকে বের হয়েছ।";
+stopMic();
+}
+
+function isOwner(){
+return roomId&&auth.currentUser?.uid===roomOwner;
+}
+
+function changeMap(){
+if(!isOwner())return alert("শুধু IGL Map পরিবর্তন করতে পারবে");
+roomRef.child("map").set(mapSelect.value);
+}
+
+function setTool(t){
+tool=t;
+toolStatus.textContent="Selected: "+t.toUpperCase();
+}
+
+const canvas=document.getElementById("board");
+const ctx=canvas.getContext("2d");
+
+let drawing=false;
+let points=[];
+
+function getPoint(e){
+const r=canvas.getBoundingClientRect();
+return {
+x:(e.clientX-r.left)/r.width*canvas.width,
+y:(e.clientY-r.top)/r.height*canvas.height
+};
+}
+
+canvas.onpointerdown=e=>{
+if(!isOwner())return;
+drawing=true;
+points=[getPoint(e)];
+};
+
+canvas.onpointermove=e=>{
+if(!drawing)return;
+const p=getPoint(e);
+points.push(p);
+drawAll();
+drawStroke({tool,points});
+};
+
+canvas.onpointerup=async()=>{
+if(!drawing)return;
+drawing=false;
+if(points.length&&isOwner()){
+await roomRef.child("strokes").push({tool,points});
+}
+points=[];
+};
+
+function drawStroke(s){
+if(!s.points?.length)return;
+const colors={
+route:"#55e6ff",
+landing:"#64ee91",
+fight:"#ff5656",
+hold:"#ffcf57",
+sniper:"#d6a5ff"
+};
+ctx.beginPath();
+ctx.moveTo(s.points[0].x,s.points[0].y);
+s.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+ctx.strokeStyle=colors[s.tool]||"white";
+ctx.lineWidth=5;
+ctx.lineCap="round";
+ctx.stroke();
+}
+
+function drawAll(){
+ctx.fillStyle="#182b29";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.strokeStyle="#29433d";
+ctx.lineWidth=1;
+for(let x=0;x<900;x+=50){
+ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke();
+}
+for(let y=0;y<500;y+=50){
+ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke();
+}
+strokes.forEach(drawStroke);
+}
+
+function undoStroke(){
+if(!isOwner())return;
+roomRef.child("strokes").limitToLast(1).once("value").then(s=>{
+if(s.exists()){
+const id=Object.keys(s.val())[0];
+roomRef.child("strokes/"+id).remove();
 }
 });
 }
 
-function deletePlayer(id,p){
-if(!confirm("Delete "+p.name+"?"))return;
-playersRef.child(id).remove();
-historyRef.push({name:p.name,action:"Removed",date:new Date().toLocaleDateString()});
+function clearBoard(){
+if(!isOwner())return;
+if(confirm("সব drawing মুছবে?"))
+roomRef.child("strokes").remove();
 }
+
+async function startMic(){
+try{
+if(!roomId)return alert("আগে Room Join করো");
+stream=await navigator.mediaDevices.getUserMedia({audio:true});
+voiceStatus.textContent="Microphone permission পাওয়া গেছে। Group voice connection এখনো সেটআপ হয়নি।";
+}catch(e){
+voiceStatus.textContent="Microphone Error: "+e.message;
+}
+}
+
+function stopMic(){
+if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=null;
+voiceStatus.textContent="Microphone বন্ধ।";
+}
+
+drawAll();
 </script>
 </body>
 </html>
