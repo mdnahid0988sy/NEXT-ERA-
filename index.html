@@ -7,396 +7,167 @@
 <title>NEXT ERA | Lineup Manager</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#090611;color:#fff;
- font-family:Arial,sans-serif;
-}
-header{
- background:#160d24;padding:20px;
- border-bottom:2px solid #9333ea;
- text-align:center;
-}
-header h1{margin:0;color:#c084fc;letter-spacing:4px}
-header p{color:#aaa;font-size:12px}
-.container{max-width:900px;margin:auto;padding:15px}
-.stats{
- display:grid;grid-template-columns:repeat(3,1fr);
- gap:10px;margin:15px 0;
-}
-.stat,.card{
- background:#191225;border:1px solid #38234d;
- border-radius:12px;padding:15px;margin-bottom:12px;
-}
-.stat{text-align:center}
-.stat h2{color:#c084fc;margin:5px}
-button{
- background:#9333ea;color:white;border:0;
- border-radius:8px;padding:11px 15px;
- font-weight:bold;cursor:pointer;margin:3px;
-}
-button:hover{background:#7e22ce}
-input,select,textarea{
- width:100%;padding:12px;margin:6px 0 12px;
- background:#0e0917;color:white;
- border:1px solid #49305f;border-radius:8px;
-}
-label{font-size:13px;color:#c4b5d5}
-.tabs{display:flex;gap:5px;flex-wrap:wrap;margin:15px 0}
-.tab{flex:1;min-width:90px}
-.hidden{display:none!important}
-.player{
- display:flex;align-items:center;gap:12px;
- padding:12px;background:#21162e;
- border-radius:10px;margin:8px 0;
-}
-.avatar{
- width:43px;height:43px;border-radius:50%;
- background:#7024b5;display:grid;place-items:center;
- font-weight:bold;font-size:20px;
-}
-.info{flex:1;min-width:0}
-.info small{color:#aaa;display:block;margin-top:5px}
-.badge{
- background:#174b32;color:#8fffc0;
- padding:5px 8px;border-radius:20px;font-size:11px;
-}
-.badge.left{background:#54212b;color:#ffb3c0}
-.history{
- border-left:3px solid #a855f7;
- padding:12px;margin:10px 0;background:#21162e;
- border-radius:0 8px 8px 0;
-}
-.danger{background:#a32640}
-h3{color:#d8b4fe}
-small{color:#aaa}
-@media(max-width:500px){
- .stats{gap:5px}.stat{padding:8px}
- .stat h2{font-size:20px}
-}
+body{margin:0;background:#090914;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 12px;background:linear-gradient(135deg,#17102f,#32115c)}
+h1{color:#c8a5ff;letter-spacing:3px;margin:0}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:#17172a;padding:17px;border-radius:14px;margin:14px 0;border:1px solid #393052}
+input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:0}
+input{background:#28283c;color:white}
+button{background:#8b45e8;color:white;font-weight:bold}
+button.danger{background:#b52c48}
+.player{background:#24243b;padding:13px;border-radius:10px;margin:10px 0}
+.small{font-size:13px;color:#bdb4d0}
+#ownerPanel{display:none}
 </style>
 </head>
 <body>
-
 <header>
 <h1>NEXT ERA</h1>
-<p>THE FUTURE OF ESPORTS</p>
+<p>OFFICIAL LINEUP MANAGER</p>
 </header>
-
-<div class="container">
+<main>
+<div class="card">
+<h3>TEAM PLAYERS</h3>
+<div id="players">Loading...</div>
+</div>
 
 <div class="card">
-<h2>LINEUP MANAGER</h2>
-<p>Manage Your Team • Manage Your Era</p>
-</div>
-
-<div class="stats">
-<div class="stat">
-<h2 id="active">0</h2>
-<small>Active Players</small>
-</div>
-<div class="stat">
-<h2 id="total">0</h2>
-<small>Total Players</small>
-</div>
-<div class="stat">
-<h2 id="events">0</h2>
-<small>History</small>
-</div>
-</div>
-
-<div class="tabs">
-<button class="tab" onclick="showPage('lineup')">LINEUP</button>
-<button class="tab" onclick="showPage('history')">HISTORY</button>
-<button class="tab" onclick="showPage('owner')">OWNER PANEL</button>
-</div>
-
-<section id="lineup">
-<h3>⚡ CURRENT LINEUP</h3>
-<div id="players"></div>
-</section>
-
-<section id="history" class="hidden">
-<h3>📋 JOIN / LEAVE HISTORY</h3>
-<div id="historyList"></div>
-</section>
-
-<section id="owner" class="hidden">
-
-<div id="loginBox" class="card">
 <h3>OWNER LOGIN</h3>
-<label>Owner PIN</label>
-<input id="pin" type="password" placeholder="Enter PIN">
+<input id="email" type="email" placeholder="Owner Email">
+<input id="password" type="password" placeholder="Password">
 <button onclick="login()">LOGIN</button>
-<p id="loginMessage"></p>
+<button onclick="logout()" class="danger">LOGOUT</button>
+<p id="loginStatus" class="small"></p>
 </div>
 
-<div id="admin" class="hidden">
-
-<div class="card">
-<h3 id="formHeading">ADD NEW PLAYER</h3>
-
-<form id="playerForm">
-
-<label>Player Name</label>
-<input id="name" required placeholder="NEXT-PLAYER">
-
-<label>In Game Name</label>
-<input id="ign" placeholder="Game Name">
-
-<label>Free Fire UID</label>
-<input id="uid" placeholder="UID">
-
-<label>Player Role</label>
-<select id="role">
-<option>Rusher</option>
-<option>Sniper</option>
-<option>Support</option>
-<option>IGL</option>
-<option>Flex</option>
-<option>Substitute</option>
-</select>
-
-<label>Join Date</label>
-<input id="joinDate" type="date" required>
-
-<label>Status</label>
-<select id="status">
-<option value="active">Active</option>
-<option value="left">Left</option>
-</select>
-
-<label>Leave Date (যদি থাকে)</label>
-<input id="leaveDate" type="date">
-
-<label>Notes</label>
-<textarea id="note" placeholder="Player information"></textarea>
-
-<button type="submit">SAVE PLAYER</button>
-<button type="button" class="danger"
-onclick="resetForm()">CANCEL</button>
-
-</form>
+<div class="card" id="ownerPanel">
+<h3>OWNER PANEL</h3>
+<input id="playerName" placeholder="Player Name">
+<input id="gameName" placeholder="Free Fire Name">
+<input id="playerUid" placeholder="Player UID">
+<input id="joinDate" type="date">
+<button onclick="addPlayer()">ADD PLAYER</button>
 </div>
 
 <div class="card">
-<h3>MANAGE PLAYERS</h3>
-<div id="managePlayers"></div>
+<h3>JOIN / LEAVE HISTORY</h3>
+<div id="history">Loading...</div>
 </div>
+</main>
 
-<div class="card">
-<h3>DATA BACKUP</h3>
-<button onclick="backup()">EXPORT BACKUP</button>
-<input type="file" id="restoreFile" accept=".json">
-<button onclick="restore()">IMPORT BACKUP</button>
-</div>
-
-<button class="danger" onclick="logout()">LOGOUT</button>
-</div>
-</section>
-
-</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script>
-const OWNER_PIN = "2468";
-const KEY = "NEXT_ERA_DATA";
+const firebaseConfig = {
+apiKey: "AIzaSyCMoNzC0tCPAaf6lfjfQvnWrhWB4bVgHAM",
+authDomain: "next-era-87fd9.firebaseapp.com",
+databaseURL: "https://next-era-87fd9-default-rtdb.asia-southeast1.firebasedatabase.app",
+projectId: "next-era-87fd9",
+storageBucket: "next-era-87fd9.firebasestorage.app",
+messagingSenderId: "223579351338",
+appId: "1:223579351338:web:657b195826247e5c841653"
+};
 
-let data = JSON.parse(localStorage.getItem(KEY)) ||
-{players:[],history:[]};
-
-let editing = null;
-let loggedIn = false;
-
-function save(){
- localStorage.setItem(KEY,JSON.stringify(data));
- render();
-}
-
-function escapeHTML(value){
- return String(value ?? "").replace(/[&<>"']/g,
- c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-
-function showPage(page){
- ["lineup","history","owner"].forEach(id=>{
- document.getElementById(id).classList.toggle("hidden",id!==page);
- });
-}
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const ownerUID = "mR4UaXazEvhiGCQ5IIKxK2ZuLAB2";
+const playersRef = db.ref("nextEra/players");
+const historyRef = db.ref("nextEra/history");
 
 function login(){
- if(document.getElementById("pin").value===OWNER_PIN){
- loggedIn=true;
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("admin").classList.remove("hidden");
- render();
- }else{
- document.getElementById("loginMessage").textContent="Wrong PIN!";
- }
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+auth.signInWithEmailAndPassword(email,password)
+.catch(e=>document.getElementById("loginStatus").textContent=e.message);
 }
+function logout(){auth.signOut();}
 
-function logout(){
- loggedIn=false;
- document.getElementById("admin").classList.add("hidden");
- document.getElementById("loginBox").classList.remove("hidden");
- document.getElementById("pin").value="";
-}
-
-function addHistory(type,p,date){
- data.history.unshift({
- type,name:p.name,date
- });
-}
-
-function render(){
-
- const active=data.players.filter(p=>p.status==="active");
-
- document.getElementById("active").textContent=active.length;
- document.getElementById("total").textContent=data.players.length;
- document.getElementById("events").textContent=data.history.length;
-
- document.getElementById("players").innerHTML=
- active.length ? active.map(p=>`
- <div class="player">
- <div class="avatar">${escapeHTML(p.name.charAt(0))}</div>
- <div class="info">
- <b>${escapeHTML(p.name)}</b>
- <small>${escapeHTML(p.ign)} • ${escapeHTML(p.role)}</small>
- <small>UID: ${escapeHTML(p.uid)}</small>
- <small>Joined: ${escapeHTML(p.joinDate)}</small>
- </div>
- <span class="badge">ACTIVE</span>
- </div>
- `).join("") : "<p>No Active Players</p>";
-
- document.getElementById("historyList").innerHTML=
- data.history.map(h=>`
- <div class="history">
- <b>${h.type==="join"?"🟢 JOINED":"🔴 LEFT"}:
- ${escapeHTML(h.name)}</b>
- <br><small>${escapeHTML(h.date)}</small>
- </div>
- `).join("") || "<p>No History Yet</p>";
-
- if(loggedIn){
- document.getElementById("managePlayers").innerHTML=
- data.players.map(p=>`
- <div class="player">
- <div class="info">
- <b>${escapeHTML(p.name)}</b>
- <small>${escapeHTML(p.role)} • ${p.status}</small>
- </div>
- <button onclick="editPlayer('${p.id}')">EDIT</button>
- <button class="danger" onclick="deletePlayer('${p.id}')">DELETE</button>
- </div>
- `).join("") || "<p>No Players</p>";
- }
-}
-
-document.getElementById("playerForm").addEventListener("submit",function(e){
- e.preventDefault();
-
- const p={
- name:document.getElementById("name").value.trim(),
- ign:document.getElementById("ign").value.trim(),
- uid:document.getElementById("uid").value.trim(),
- role:document.getElementById("role").value,
- joinDate:document.getElementById("joinDate").value,
- status:document.getElementById("status").value,
- leaveDate:document.getElementById("leaveDate").value,
- note:document.getElementById("note").value
- };
-
- if(!p.name || !p.joinDate)return;
-
- if(p.status==="left" && !p.leaveDate){
- alert("Leave Date দিন");
- return;
- }
-
- if(editing){
- const old=data.players.find(x=>x.id===editing);
- const previousStatus=old.status;
- Object.assign(old,p);
-
- if(previousStatus!==p.status){
- addHistory(p.status==="active"?"join":"leave",
- p,p.status==="active"?p.joinDate:p.leaveDate);
- }
- }else{
- p.id=Date.now().toString();
- data.players.push(p);
- addHistory("join",p,p.joinDate);
-
- if(p.status==="left"){
- addHistory("leave",p,p.leaveDate);
- }
- }
-
- save();
- resetForm();
- alert("Player Saved Successfully!");
+auth.onAuthStateChanged(user=>{
+const isOwner=!!user && user.uid===ownerUID;
+document.getElementById("ownerPanel").style.display=isOwner?"block":"none";
+document.getElementById("loginStatus").textContent=
+isOwner?"Owner logged in":user?"এই অ্যাকাউন্ট Owner নয়":"Not logged in";
 });
 
-function editPlayer(id){
- const p=data.players.find(x=>x.id===id);
- if(!p)return;
+playersRef.on("value",snap=>{
+const data=snap.val()||{};
+const box=document.getElementById("players");
+box.innerHTML="";
+Object.entries(data).forEach(([id,p])=>{
+const div=document.createElement("div");
+div.className="player";
+const name=document.createElement("b");
+name.textContent=p.name||"";
+const details=document.createElement("p");
+details.className="small";
+details.textContent="IGN: "+(p.gameName||"")+" | UID: "+(p.uid||"")+" | Status: "+(p.status||"Active");
+div.append(name,details);
+if(auth.currentUser && auth.currentUser.uid===ownerUID){
+const edit=document.createElement("button");
+edit.textContent="EDIT";
+edit.onclick=()=>editPlayer(id,p);
+const remove=document.createElement("button");
+remove.textContent="DELETE";
+remove.className="danger";
+remove.onclick=()=>deletePlayer(id,p);
+div.append(edit,remove);
+}
+box.appendChild(div);
+});
+if(!box.children.length)box.textContent="No players added yet.";
+});
 
- editing=id;
- name.value=p.name;
- ign.value=p.ign;
- uid.value=p.uid;
- role.value=p.role;
- joinDate.value=p.joinDate;
- status.value=p.status;
- leaveDate.value=p.leaveDate;
- note.value=p.note;
+historyRef.limitToLast(50).on("value",snap=>{
+const box=document.getElementById("history");
+box.innerHTML="";
+const data=snap.val()||{};
+Object.values(data).reverse().forEach(h=>{
+const div=document.createElement("div");
+div.className="player";
+div.textContent=(h.name||"Player")+" — "+(h.action||"Update")+" — "+(h.date||"");
+box.appendChild(div);
+});
+if(!box.children.length)box.textContent="No history yet.";
+});
 
- formHeading.textContent="EDIT PLAYER";
- showPage("owner");
- window.scrollTo(0,0);
+function addPlayer(){
+if(!auth.currentUser||auth.currentUser.uid!==ownerUID)return alert("Owner only");
+const name=document.getElementById("playerName").value.trim();
+const gameName=document.getElementById("gameName").value.trim();
+const uid=document.getElementById("playerUid").value.trim();
+const joinDate=document.getElementById("joinDate").value;
+if(!name||!gameName)return alert("Player name and game name required");
+const id=playersRef.push().key;
+const player={name,gameName,uid,joinDate,status:"Active"};
+playersRef.child(id).set(player).then(()=>{
+historyRef.push({name,action:"Joined",date:joinDate||new Date().toLocaleDateString()});
+["playerName","gameName","playerUid","joinDate"].forEach(x=>document.getElementById(x).value="");
+});
 }
 
-function deletePlayer(id){
- if(!confirm("Delete this player?"))return;
- data.players=data.players.filter(p=>p.id!==id);
- save();
+function editPlayer(id,p){
+const name=prompt("Player name",p.name||"");
+if(name===null)return;
+const gameName=prompt("Game name",p.gameName||"");
+if(gameName===null)return;
+const status=prompt("Status: Active / Left",p.status||"Active");
+if(status===null)return;
+playersRef.child(id).update({name,gameName,status}).then(()=>{
+if(status!==p.status){
+historyRef.push({name,action:status==="Left"?"Left":"Joined",date:new Date().toLocaleDateString()});
+}
+});
 }
 
-function resetForm(){
- editing=null;
- document.getElementById("playerForm").reset();
- formHeading.textContent="ADD NEW PLAYER";
+function deletePlayer(id,p){
+if(!confirm("Delete "+p.name+"?"))return;
+playersRef.child(id).remove();
+historyRef.push({name:p.name,action:"Removed",date:new Date().toLocaleDateString()});
 }
-
-function backup(){
- const blob=new Blob([JSON.stringify(data,null,2)],
- {type:"application/json"});
- const a=document.createElement("a");
- a.href=URL.createObjectURL(blob);
- a.download="NEXT-ERA-BACKUP.json";
- a.click();
- URL.revokeObjectURL(a.href);
-}
-
-async function restore(){
- const file=document.getElementById("restoreFile").files[0];
- if(!file)return alert("Select a backup file first");
-
- try{
- const incoming=JSON.parse(await file.text());
- if(!Array.isArray(incoming.players)||
- !Array.isArray(incoming.history))throw Error();
-
- if(!confirm("Replace current data with this backup?"))return;
- data=incoming;
- save();
- alert("Backup Restored!");
- }catch(e){
- alert("Invalid backup file");
- }
-}
-
-render();
 </script>
 </body>
 </html>
