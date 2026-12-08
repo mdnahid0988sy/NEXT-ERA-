@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEXT ERA Tactical Room</title>
+<title>NEXT ERA | Tactical Room</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090914;color:#fff;font-family:Arial,sans-serif}
@@ -36,6 +36,7 @@ input[type=range]{padding:0;accent-color:#a66aff}
 .map-stage{position:relative;width:100%;aspect-ratio:1/1;background:#10101a;border-radius:10px;overflow:hidden}
 #mapImage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mapFallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:25px;color:#ddd;background:#182b29}
 @media(max-width:600px){
  .board-layout{grid-template-columns:1fr}
  .tools{grid-template-columns:repeat(3,1fr)}
@@ -47,8 +48,8 @@ input[type=range]{padding:0;accent-color:#a66aff}
  <h1>NEXT ERA</h1>
  <p>IGL TACTICAL TRAINING ROOM</p>
 </header>
-
 <main>
+
 <div class="card">
  <h3>TEAM PLAYERS</h3>
  <div id="players">Loading...</div>
@@ -64,7 +65,7 @@ input[type=range]{padding:0;accent-color:#a66aff}
 </div>
 
 <div class="card" id="ownerPanel">
- <h3>OWNER PANEL — ADD PLAYER</h3>
+ <h3>OWNER PANEL</h3>
  <input id="playerName" placeholder="Player Name">
  <input id="gameName" placeholder="Free Fire Name">
  <input id="playerUid" placeholder="Player UID">
@@ -90,7 +91,7 @@ input[type=range]{padding:0;accent-color:#a66aff}
 
 <div class="card" id="boardCard">
  <h3>IGL LIVE TACTICAL BOARD</h3>
- <label>SELECT FREE FIRE MAP</label>
+ <label>SELECT MAP</label>
  <select id="mapSelect">
   <option value="Bermuda">Bermuda</option>
   <option value="Purgatory">Purgatory</option>
@@ -98,14 +99,14 @@ input[type=range]{padding:0;accent-color:#a66aff}
   <option value="Nexterra">Nexterra</option>
   <option value="Solara">Solara</option>
  </select>
- <p class="small" id="mapStatus">Map loading...</p>
+ <p class="small" id="mapStatus"></p>
 
  <div class="board-layout">
   <div class="toolbar">
    <h4>DRAW TOOLS</h4>
    <div class="tools">
     <button data-tool="free" class="active">✏️ Free Draw</button>
-    <button data-tool="line">━ Straight Line</button>
+    <button data-tool="line">━ Line</button>
     <button data-tool="circle">◯ Circle</button>
     <button data-tool="arrow">↗ Arrow</button>
     <button data-tool="route">Route</button>
@@ -114,34 +115,35 @@ input[type=range]{padding:0;accent-color:#a66aff}
     <button data-tool="hold">Hold</button>
     <button data-tool="sniper">Sniper</button>
    </div>
-
-   <label>🎨 COLOR</label>
+   <label>SELECT COLOR</label>
    <div class="color-row">
     <button class="color-dot" style="background:#55e6ff" data-color="#55e6ff"></button>
     <button class="color-dot" style="background:#ff5656" data-color="#ff5656"></button>
     <button class="color-dot" style="background:#64ee91" data-color="#64ee91"></button>
     <button class="color-dot" style="background:#ffcf57" data-color="#ffcf57"></button>
     <button class="color-dot" style="background:#d6a5ff" data-color="#d6a5ff"></button>
-    <button class="color-dot" style="background:#fff" data-color="#ffffff"></button>
+    <button class="color-dot" style="background:#ffffff" data-color="#ffffff"></button>
     <button class="color-dot" style="background:#ff8bce" data-color="#ff8bce"></button>
-    <button class="color-dot" style="background:#111" data-color="#111111"></button>
+    <button class="color-dot" style="background:#111111" data-color="#111111"></button>
    </div>
    <input type="color" id="drawColor" value="#55e6ff">
-
    <label>SIZE: <span id="sizeValue">5</span></label>
    <input type="range" id="drawSize" min="2" max="25" value="5">
-
    <button class="secondary" id="undoBtn">↶ UNDO</button>
    <button class="danger" id="clearBtn">CLEAR BOARD</button>
   </div>
 
   <div>
    <div class="map-stage">
-    <img id="mapImage" alt="Selected Free Fire map">
+    <img id="mapImage" alt="Free Fire map">
+    <div id="mapFallback">
+     ম্যাপের ছবি পাওয়া যায়নি।<br>
+     GitHub-এর maps ফোল্ডারে সঠিক JPG ফাইল আপলোড করো।
+    </div>
     <canvas id="board" width="900" height="900"></canvas>
    </div>
    <p id="toolStatus" class="small">Selected: FREE DRAW</p>
-   <p id="drawStatus" class="small">লাইভ ড্রয়িং প্রস্তুত।</p>
+   <p id="drawStatus" class="small">লাইভ বোর্ড প্রস্তুত।</p>
   </div>
  </div>
 </div>
@@ -155,7 +157,7 @@ input[type=range]{padding:0;accent-color:#a66aff}
 
 <div class="card">
  <h3>JOIN / LEAVE HISTORY</h3>
- <div id="history">Loading...</div>
+ <div id="history"></div>
 </div>
 </main>
 
@@ -184,71 +186,63 @@ const playersRef=db.ref("nextEra/players");
 const historyRef=db.ref("nextEra/history");
 
 const MAPS={
- Bermuda:"https://cdn-www.bluestacks.com/bs-images/Free-Fire_Map-Guide-2025_AR_2.jpeg",
- Purgatory:"https://img.9gate.net/files/4148393882/2020/08/07/1596761728-thumb-di-tim-nguyen-nhan-vi-sao-dao-sa-mac-luon-bi-nguoi-choi-free-fire-ghet-bo-9gate.jpg",
- Kalahari:"https://staticg.sportskeeda.com/editor/2021/03/42fd4-16150075459981-800.jpg",
- Nexterra:"https://liquipedia.net/commons/images/d/da/Map_FF_Nexterra_allmode.jpeg",
- Solara:"https://s2-techtudo.glbimg.com/gr5ZU1MgH5xIDGG5BvxUzsyxAR4%3D/0x0%3A2048x2048/984x0/smart/filters%3Astrip_icc%28%29/i.s3.glbimg.com/v1/AUTH_08fbf48bc0524877943fe86e43087e7a/internal_photos/bs/2025/l/u/2TeNmcQAmDSiMpw47xFQ/imagem-2025-05-21-183845335.png"
+ Bermuda:"maps/bermuda.jpg",
+ Purgatory:"maps/purgatory.jpg",
+ Kalahari:"maps/kalahari.jpg",
+ Nexterra:"maps/nexterra.jpg",
+ Solara:"maps/solara.jpg"
 };
 
 let roomId=null,roomOwner=null,roomRef=null,presenceRef=null;
-let tool="free",strokes=[],liveStroke=null;
+let currentMap="Bermuda",tool="free";
+let strokes=[],liveStroke=null;
 let drawing=false,points=[],startPoint=null;
-let stream=null,lastLiveSend=0,liveSendTimer=null;
+let stream=null,lastLiveSend=0,liveTimer=null;
 
 const canvas=$("board");
 const ctx=canvas.getContext("2d");
 const colorPicker=$("drawColor");
 const sizePicker=$("drawSize");
-const myUid=()=>auth.currentUser?.uid;
+const uid=()=>auth.currentUser?.uid;
+const isOwner=()=>!!roomId&&uid()===roomOwner;
 
-function msg(id,text){$(id).textContent=text}
-function showError(id,e){msg(id,e.message||String(e))}
-
-function isOwner(){
- return !!roomId && myUid()===roomOwner;
-}
+function say(id,text){$(id).textContent=text}
+function error(id,e){say(id,e.message||String(e))}
 
 function setMapImage(name){
- const url=MAPS[name];
- if(!url)return;
- $("mapImage").src=url;
- $("mapImage").onload=()=>msg("mapStatus",name+" map ready");
- $("mapImage").onerror=()=>msg("mapStatus","ছবিটি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করো।");
+ const img=$("mapImage");
+ $("mapFallback").style.display="none";
+ img.style.display="block";
+ img.onload=()=>say("mapStatus",name+" map loaded");
+ img.onerror=()=>{
+  img.style.display="none";
+  $("mapFallback").style.display="flex";
+  say("mapStatus",name+" image missing");
+ };
+ img.src=MAPS[name];
 }
-
-$("mapSelect").onchange=()=>{
- if(!roomId)return;
- if(!isOwner()){
-  alert("শুধু IGL ম্যাপ পরিবর্তন করতে পারবে");
-  $("mapSelect").value=currentMap;
-  return;
- }
- roomRef.child("map").set($("mapSelect").value).catch(e=>alert(e.message));
-};
-
-let currentMap="Bermuda";
 
 auth.onAuthStateChanged(user=>{
  const owner=!!user&&user.uid===ownerUID;
  $("ownerPanel").style.display=owner?"block":"none";
- msg("loginStatus",owner?"Owner logged in":user?"Signed in":"Not logged in");
+ say("loginStatus",owner?"Owner logged in":user?"Signed in":"Not logged in");
 });
 
 $("loginBtn").onclick=()=>auth.signInWithEmailAndPassword(
  $("email").value.trim(),$("password").value
-).catch(e=>showError("loginStatus",e));
+).catch(e=>error("loginStatus",e));
 
-$("logoutBtn").onclick=()=>auth.signOut().catch(e=>showError("loginStatus",e));
+$("logoutBtn").onclick=()=>auth.signOut().catch(e=>error("loginStatus",e));
 
 playersRef.on("value",snap=>{
  const box=$("players");box.innerHTML="";
- const data=snap.val()||{};
- Object.entries(data).forEach(([id,p])=>{
-  const d=document.createElement("div");d.className="player";
+ Object.entries(snap.val()||{}).forEach(([id,p])=>{
+  const d=document.createElement("div");
+  d.className="player";
   d.textContent=(p.name||"")+" | "+(p.gameName||"");
-  if(myUid()===ownerUID){
-   const b=document.createElement("button");b.textContent="DELETE";
+  if(uid()===ownerUID){
+   const b=document.createElement("button");
+   b.textContent="DELETE";
    b.onclick=()=>playersRef.child(id).remove().catch(e=>alert(e.message));
    d.appendChild(b);
   }
@@ -260,14 +254,15 @@ playersRef.on("value",snap=>{
 historyRef.limitToLast(40).on("value",snap=>{
  const box=$("history");box.innerHTML="";
  Object.values(snap.val()||{}).reverse().forEach(h=>{
-  const d=document.createElement("div");d.className="player";
+  const d=document.createElement("div");
+  d.className="player";
   d.textContent=(h.name||"")+" — "+(h.action||"")+" — "+(h.date||"");
   box.appendChild(d);
  });
 });
 
 $("addPlayerBtn").onclick=async()=>{
- if(myUid()!==ownerUID)return alert("Owner only");
+ if(uid()!==ownerUID)return alert("Owner only");
  const name=$("playerName").value.trim();
  const gameName=$("gameName").value.trim();
  if(!name||!gameName)return alert("Name required");
@@ -301,13 +296,12 @@ async function createRoom(){
   const user=await ensureAuth();
   const code=randomCode();
   const name=$("displayName").value.trim()||"IGL";
-  const ref=db.ref("rooms/"+code);
-  await ref.set({
+  await db.ref("rooms/"+code).set({
    owner:user.uid,createdAt:Date.now(),map:"Bermuda",
    members:{[user.uid]:{name,joinedAt:Date.now(),online:true}}
   });
   await enterRoom(code);
- }catch(e){showError("roomStatus",e)}
+ }catch(e){error("roomStatus",e)}
 }
 
 async function joinRoom(){
@@ -326,55 +320,53 @@ async function joinRoom(){
    joinedAt:Date.now(),online:true
   });
   await enterRoom(code);
- }catch(e){showError("roomStatus",e)}
+ }catch(e){error("roomStatus",e)}
 }
 
 async function enterRoom(code){
  if(roomId)leaveRoom();
  roomId=code;
  roomRef=db.ref("rooms/"+code);
- const ownerSnap=await roomRef.child("owner").once("value");
- roomOwner=ownerSnap.val();
-
+ const snap=await roomRef.child("owner").once("value");
+ roomOwner=snap.val();
  $("roomCode").value=code;
- msg("roomStatus","ROOM CODE: "+code);
+ say("roomStatus","ROOM CODE: "+code);
  $("liveRoom").style.display="block";
  $("boardCard").style.display="block";
  $("voiceCard").style.display="block";
 
- presenceRef=roomRef.child("members/"+myUid());
+ presenceRef=roomRef.child("members/"+uid());
  await presenceRef.update({online:true,lastSeen:Date.now()});
  presenceRef.onDisconnect().update({online:false,lastSeen:Date.now()});
 
- roomRef.child("members").on("value",snap=>{
+ roomRef.child("members").on("value",s=>{
   const box=$("attendance");box.innerHTML="";
-  Object.entries(snap.val()||{}).forEach(([uid,p])=>{
-   const d=document.createElement("div");d.className="player";
+  Object.values(s.val()||{}).forEach(p=>{
+   const d=document.createElement("div");
+   d.className="player";
    d.textContent=(p.name||"Player")+" — "+(p.online?"ONLINE":"OFFLINE");
    box.appendChild(d);
   });
  });
 
- roomRef.child("map").on("value",snap=>{
-  const name=snap.val()||"Bermuda";
-  currentMap=name;
-  $("mapSelect").value=name;
-  setMapImage(name);
+ roomRef.child("map").on("value",s=>{
+  currentMap=s.val()||"Bermuda";
+  $("mapSelect").value=currentMap;
   $("mapSelect").disabled=!isOwner();
+  setMapImage(currentMap);
  });
 
- roomRef.child("strokes").on("value",snap=>{
-  const data=snap.val()||{};
-  strokes=Object.entries(data).map(([id,value])=>({id,...value}));
+ roomRef.child("strokes").on("value",s=>{
+  const data=s.val()||{};
+  strokes=Object.entries(data).map(([id,v])=>({id,...v}));
   renderBoard();
  });
 
- roomRef.child("liveStroke").on("value",snap=>{
-  const data=snap.val()||{};
+ roomRef.child("liveStroke").on("value",s=>{
+  const data=s.val()||{};
   liveStroke=Object.values(data)[0]||null;
   renderBoard();
  });
-
  renderBoard();
 }
 
@@ -385,7 +377,7 @@ function leaveRoom(){
   presenceRef.onDisconnect().cancel();
  }
  if(roomRef){
-  ["members","map","strokes","liveStroke"].forEach(path=>roomRef.child(path).off());
+  ["members","map","strokes","liveStroke"].forEach(p=>roomRef.child(p).off());
  }
  roomId=null;roomOwner=null;roomRef=null;presenceRef=null;
  strokes=[];liveStroke=null;
@@ -393,10 +385,37 @@ function leaveRoom(){
  $("boardCard").style.display="none";
  $("voiceCard").style.display="none";
  $("mapSelect").disabled=false;
- msg("roomStatus","Room থেকে বের হয়েছ।");
- stopMic();
- renderBoard();
+ say("roomStatus","Room থেকে বের হয়েছ।");
+ stopMic();renderBoard();
 }
+
+$("leaveRoomBtn").onclick=leaveRoom;
+
+$("mapSelect").onchange=()=>{
+ if(!roomId)return;
+ if(!isOwner()){
+  alert("শুধু IGL ম্যাপ পরিবর্তন করতে পারবে");
+  $("mapSelect").value=currentMap;
+  return;
+ }
+ roomRef.child("map").set($("mapSelect").value)
+ .catch(e=>alert(e.message));
+};
+
+function setTool(t){
+ tool=t;
+ document.querySelectorAll("[data-tool]").forEach(b=>
+  b.classList.toggle("active",b.dataset.tool===t)
+ );
+ say("toolStatus","Selected: "+t.toUpperCase());
+}
+document.querySelectorAll("[data-tool]").forEach(b=>
+ b.onclick=()=>setTool(b.dataset.tool)
+);
+document.querySelectorAll("[data-color]").forEach(b=>
+ b.onclick=()=>colorPicker.value=b.dataset.color
+);
+sizePicker.oninput=()=>say("sizeValue",sizePicker.value);
 
 function getPoint(e){
  const r=canvas.getBoundingClientRect();
@@ -407,7 +426,7 @@ function getPoint(e){
 }
 
 function drawStroke(s){
- if(!s||!s.points||!s.points.length)return;
+ if(!s?.points?.length)return;
  const p=s.points,first=p[0],last=p[p.length-1];
  ctx.beginPath();
  ctx.strokeStyle=s.color||"#55e6ff";
@@ -437,26 +456,9 @@ function renderBoard(){
  strokes.forEach(drawStroke);
  if(liveStroke)drawStroke(liveStroke);
  if(drawing&&points.length){
-  drawStroke({
-   tool,points,color:colorPicker.value,width:Number(sizePicker.value)
-  });
+  drawStroke({tool,points,color:colorPicker.value,width:Number(sizePicker.value)});
  }
 }
-
-function setTool(t){
- tool=t;
- document.querySelectorAll("[data-tool]").forEach(b=>
-  b.classList.toggle("active",b.dataset.tool===t)
- );
- msg("toolStatus","Selected: "+t.toUpperCase());
-}
-document.querySelectorAll("[data-tool]").forEach(b=>
- b.onclick=()=>setTool(b.dataset.tool)
-);
-document.querySelectorAll("[data-color]").forEach(b=>
- b.onclick=()=>colorPicker.value=b.dataset.color
-);
-sizePicker.oninput=()=>msg("sizeValue",sizePicker.value);
 
 canvas.addEventListener("pointerdown",e=>{
  if(!isOwner())return;
@@ -479,27 +481,20 @@ canvas.addEventListener("pointermove",e=>{
 
 function sendLiveStroke(){
  if(!roomRef||!isOwner())return;
- const now=Date.now();
- if(now-lastLiveSend<70){
-  clearTimeout(liveSendTimer);
-  liveSendTimer=setTimeout(sendLiveStroke,70);
-  return;
- }
- lastLiveSend=now;
- const uid=myUid();
- roomRef.child("liveStroke/"+uid).set({
-  tool,points,color:colorPicker.value,width:Number(sizePicker.value),
-  updatedAt:now
- }).catch(e=>msg("drawStatus","লাইভ পাঠানো যায়নি: "+e.message));
+ clearTimeout(liveTimer);
+ liveTimer=setTimeout(()=>{
+  roomRef.child("liveStroke/"+uid()).set({
+   tool,points,color:colorPicker.value,
+   width:Number(sizePicker.value),updatedAt:Date.now()
+  }).catch(e=>say("drawStatus","Live error: "+e.message));
+ },45);
 }
 
 async function finishDrawing(){
  if(!drawing)return;
- drawing=false;
- clearTimeout(liveSendTimer);
+ drawing=false;clearTimeout(liveTimer);
  const finalPoints=points.slice();
- points=[];
- startPoint=null;
+ points=[];startPoint=null;
  if(!isOwner()||!roomRef){renderBoard();return}
  try{
   if(finalPoints.length){
@@ -508,11 +503,9 @@ async function finishDrawing(){
     width:Number(sizePicker.value),createdAt:Date.now()
    });
   }
-  await roomRef.child("liveStroke/"+myUid()).remove();
-  msg("drawStatus","Drawing saved and shared.");
- }catch(e){
-  msg("drawStatus","Save error: "+e.message);
- }
+  await roomRef.child("liveStroke/"+uid()).remove();
+  say("drawStatus","Drawing saved.");
+ }catch(e){say("drawStatus","Save error: "+e.message)}
  renderBoard();
 }
 canvas.addEventListener("pointerup",finishDrawing);
@@ -539,13 +532,12 @@ async function startMic(){
  try{
   if(!roomId)return alert("আগে Room Join করো");
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  msg("voiceStatus","Microphone permission পাওয়া গেছে। এটি Group Voice Chat নয়।");
- }catch(e){msg("voiceStatus","Microphone Error: "+e.message)}
+  say("voiceStatus","Microphone অনুমতি পাওয়া গেছে; এটি Group Voice Chat নয়।");
+ }catch(e){say("voiceStatus","Microphone Error: "+e.message)}
 }
 function stopMic(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=null;
- msg("voiceStatus","Microphone বন্ধ।");
+ stream=null;say("voiceStatus","Microphone বন্ধ।");
 }
 
 setMapImage("Bermuda");
